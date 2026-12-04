@@ -1,0 +1,18 @@
+## Interface: 16001
+## Title: ErenorCraftingCount
+## Notes: In the profession window, how many of each recipe you could make with vendor reagents bought (and, with Syndicator, with the reagents all your characters own).
+## Version: 0.1.0
+## SavedVariables: ErenorCraftingCountDB
+## OptionalDeps: Syndicator
+
+# namespace, events, saved variables
+Core.lua
+
+# which items vendors sell, learned from the merchant window
+Vendors.lua
+
+# how many of a recipe can be made
+Counts.lua
+
+# the numbers on the profession window's recipe rows
+List.lua
