@@ -1,17 +1,22 @@
 local ADDON, ns = ...
 
--- Adds "B/C" (or "B" without Syndicator) after the client's own "[A]" on the
--- recipe rows of ProfessionsFrame.CraftingPage.RecipeList (names from /fstack).
--- The rows are the client's: we only add a font string of our own to each,
--- kept in a local table, and never change the client's text. The row
--- callback is the one AnoUI uses on this client (NativeProfessions.lua).
+-- Shows "[A/B/C]" (or "[A/B]" without Syndicator) after the recipe name on the
+-- recipe rows of ProfessionsFrame.CraftingPage.RecipeList (names from /fstack),
+-- in place of the client's own " [A]" (row.Count, seen in game).
+-- The rows are the client's: we add a font string of our own to each, kept in
+-- a local table, and only fade the client's count to alpha 0 (it may be shown
+-- again by the client at any refresh; alpha stays). The row callback is the
+-- one AnoUI uses on this client (NativeProfessions.lua).
 
 local type, tostring, math, setmetatable = type, tostring, math, setmetatable
 local HUGE = math.huge
 
--- UTF-8 for the infinity sign; the game font may not have it (to test)
+-- UTF-8 for the infinity sign (works in game)
 local INFINITY = "\226\136\158"
-local COLOR = { 0.45, 0.75, 1 }
+local GREY = "|cff999999"
+local A_COLOR = "|cffffffff"
+local B_COLOR = "|cff73bfff"
+local C_COLOR = "|cffcc99ff"
 
 -- [row] = our font string; weak keys so the client's row pool owns the rows
 local texts = setmetatable({}, { __mode = "k" })
@@ -49,15 +54,23 @@ local function lineFor(recipeID)
 	if not a then
 		return nil
 	end
-	-- nothing to add when vendor mats and other characters change nothing
+	-- nothing to show when none can be made in any way
 	local best = c and math.max(b, c) or b
-	if best <= a then
+	if best <= 0 then
 		return nil
 	end
+	local line = GREY .. "[" .. A_COLOR .. format(a) .. GREY .. "/" .. B_COLOR .. format(b)
 	if c then
-		return format(b) .. "/" .. format(c)
+		line = line .. GREY .. "/" .. C_COLOR .. format(c)
 	end
-	return format(b)
+	return line .. GREY .. "]|r"
+end
+
+-- the client's own " [A]": faded while ours is shown, back when it is not
+local function setClientCount(row, alpha)
+	if row.Count and row.Count.SetAlpha then
+		row.Count:SetAlpha(alpha)
+	end
 end
 
 local function textFor(row)
@@ -75,21 +88,17 @@ local function textFor(row)
 	else
 		text:SetFontObject(GameFontHighlightSmall)
 	end
-	text:SetTextColor(COLOR[1], COLOR[2], COLOR[3])
+	-- colours come from the codes in the text
+	text:SetTextColor(1, 1, 1)
 	texts[row] = text
 	return text
 end
 
--- right after the client's count when it is a font string of its own,
--- else right after the label's text
+-- right after the recipe name, where the client's count would be
 local function place(text, row)
-	local anchor = row.Label
-	local count = row.Count
-	if count and count.IsShown and count:IsShown() and (count:GetText() or "") ~= "" then
-		anchor = count
-	end
+	local label = row.Label
 	text:ClearAllPoints()
-	text:SetPoint("LEFT", anchor, "LEFT", anchor:GetStringWidth() + 4, 0)
+	text:SetPoint("LEFT", label, "LEFT", label:GetStringWidth() + 4, 0)
 end
 
 local function paint(row, elementData)
@@ -105,12 +114,14 @@ local function paint(row, elementData)
 		if texts[row] then
 			texts[row]:Hide()
 		end
+		setClientCount(row, 1)
 		return
 	end
 	local text = textFor(row)
 	text:SetText(line)
 	place(text, row)
 	text:Show()
+	setClientCount(row, 0)
 end
 
 local function repaint()
