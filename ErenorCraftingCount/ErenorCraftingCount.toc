@@ -2,6 +2,8 @@
 ## Title: ErenorCraftingCount
 ## Notes: In the profession window, how many of each recipe you could make with vendor reagents bought (and, with Syndicator, with the reagents all your characters own).
 ## IconTexture: Interface\Icons\INV_Misc_Book_11
+## Author: Erenor
+## Category: Professions
 ## Version: 0.1.1
 ## SavedVariables: ErenorCraftingCountDB
 ## OptionalDeps: Syndicator
