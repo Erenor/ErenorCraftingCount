@@ -1,15 +1,41 @@
 local ADDON, ns = ...
 
 local CreateFrame = CreateFrame
-local pcall, select, tostring, type, pairs = pcall, select, tostring, type, pairs
+local pcall, select, tostring, tonumber, type, pairs = pcall, select, tostring, tonumber, type, pairs
 
 ns.name = ADDON
+
+-- UTF-8 for the infinity sign (works in game)
+ns.INFINITY = "\226\136\158"
 
 local DEFAULTS = {
 	version = 1,
 	-- [itemID] = true for every item a vendor sells for gold with unlimited stock
 	vendors = {},
+	-- settings (Settings.lua)
+	showC = true,
+	guildBanks = false,
+	reagentInfo = true,
+	-- LibDBIcon's own table: hide, and minimapPos once the button is dragged
+	minimap = {
+		hide = false,
+	},
+	-- { r, g, b } of the three numbers on the recipe rows
+	colors = {
+		a = { 1, 1, 1 },
+		b = { 0.45, 0.75, 1 },
+		c = { 0.8, 0.6, 1 },
+	},
 }
+
+-- "|cffrrggbb" for a { r, g, b } colour
+function ns.ColorCode(color)
+	local function byte(v)
+		v = tonumber(v) or 1
+		return math.floor(math.max(0, math.min(1, v)) * 255 + 0.5)
+	end
+	return string.format("|cff%02x%02x%02x", byte(color[1]), byte(color[2]), byte(color[3]))
+end
 
 -- ---------------------------------------------------------------------------
 -- Output

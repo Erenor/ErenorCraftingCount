@@ -4,9 +4,15 @@
 ## IconTexture: Interface\Icons\INV_Misc_Book_11
 ## Author: Erenor
 ## Category: Professions
-## Version: 0.1.1
+## Version: 0.2.0
 ## SavedVariables: ErenorCraftingCountDB
 ## OptionalDeps: Syndicator
+
+# libraries for the minimap button, unchanged copies (LibDBIcon v12.1.2)
+Libs\LibStub\LibStub.lua
+Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
+Libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
+Libs\LibDBIcon-1.0\LibDBIcon-1.0.lua
 
 # namespace, events, saved variables
 Core.lua
@@ -19,3 +25,12 @@ Counts.lua
 
 # the numbers on the profession window's recipe rows
 List.lua
+
+# the counts after each reagent in the recipe panel
+Reagents.lua
+
+# the settings window (/ecc)
+Settings.lua
+
+# the minimap button that opens it
+MinimapButton.lua

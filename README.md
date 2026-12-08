@@ -6,7 +6,7 @@ of the game's own count on each recipe, it shows `[A/B/C]`: how many you could m
 - **A** (white): with your bags, as the game's own count
 - **B** (light blue): with your bags **plus reagents sold by vendors** (bought as needed)
 - **C** (light purple): with what **all your characters** own (bags, bank, mail, guild
-  bank) plus vendor reagents. Needs the
+  bank, if you turn it on in the settings) plus vendor reagents. Needs the
   [Syndicator](https://www.curseforge.com/wow/addons/syndicator) addon.
   Without it you see only `[A/B]`.
 
@@ -15,6 +15,31 @@ Example: `Heavy Linen Bandage [2/5/12]`
 - `∞` means every reagent is sold by a vendor: no limit.
 - Nothing is shown when you cannot make the recipe in any way.
 - Only your own professions: a linked or guild profession keeps the game's own count.
+- When a recipe's name is long, the numbers sit at the end of the row, over the
+  end of the name.
+
+## In the recipe panel
+
+Under each reagent of the selected recipe, a line of its own:
+
+- `sold by vendors` (light blue): a vendor sells it
+- `bank/mail: 78 · alts: 46 · guild: 12`: what this character has in its bank and
+  mail (green), what your other characters have (light purple), and what your
+  guild banks hold (gold, only if guild banks are turned on in the settings).
+  A part that is 0 is left out. These numbers need Syndicator.
+
+## Settings
+
+Type `/ecc`, click the minimap button (the book), or open the game's
+Options > AddOns > ErenorCraftingCount. There you can:
+
+- see whether Syndicator is active
+- turn column C on or off
+- count guild banks, in column C and in the recipe panel (off at first)
+- turn the counts in the recipe panel on or off
+- change the colours of A, B and C
+- see the vendor items learned so far, and forget one (the X) or all of them
+- show or hide the minimap button (drag it to move it around the minimap)
 
 ## Vendor reagents are learned, not built in
 
@@ -32,4 +57,8 @@ other reagent.
 3. Restart the game (or `/reload` if it was already installed).
 
 To update, delete the old `ErenorCraftingCount` folder and repeat.
-No settings, no slash commands.
+
+## Libraries
+
+The minimap button uses LibStub, CallbackHandler-1.0, LibDataBroker-1.1 and
+LibDBIcon-1.0, included unchanged in `ErenorCraftingCount\Libs\`.

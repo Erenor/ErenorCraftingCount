@@ -1,30 +1,34 @@
 local ADDON, ns = ...
 
--- Shows "[A/B/C]" (or "[A/B]" without Syndicator) after the recipe name on the
--- recipe rows of ProfessionsFrame.CraftingPage.RecipeList (names from /fstack),
--- in place of the client's own " [A]" (row.Count, seen in game).
--- The rows are the client's: we add a font string of our own to each, kept in
--- a local table, and only fade the client's count to alpha 0 (it may be shown
+-- Shows "[A/B/C]" (or "[A/B]" without Syndicator or with C turned off) after
+-- the recipe name on the recipe rows of ProfessionsFrame.CraftingPage.RecipeList
+-- (names from /fstack), in place of the client's own " [A]" (row.Count, seen
+-- in game).
+-- The rows are the client's: we add a frame of our own to each, kept in a
+-- local table, and only fade the client's count to alpha 0 (it may be shown
 -- again by the client at any refresh; alpha stays). The row callback is the
 -- one AnoUI uses on this client (NativeProfessions.lua).
+-- When a long name leaves no room, the numbers go to the row's right end, on
+-- a dark patch over the end of the name: past the row they would be cut off
+-- by the list (seen in game). The name itself is not touched.
 
+local CreateFrame = CreateFrame
 local type, tostring, math, setmetatable = type, tostring, math, setmetatable
 local HUGE = math.huge
 
--- UTF-8 for the infinity sign (works in game)
-local INFINITY = "\226\136\158"
 local GREY = "|cff999999"
-local A_COLOR = "|cffffffff"
-local B_COLOR = "|cff73bfff"
-local C_COLOR = "|cffcc99ff"
+-- room kept free at the row's right end, and the width of the patch's fade
+local MARGIN = 2
+local FADE = 16
+local PATCH = { 0, 0, 0, 0.85 }
 
--- [row] = our font string; weak keys so the client's row pool owns the rows
-local texts = setmetatable({}, { __mode = "k" })
+-- [row] = our frame; weak keys so the client's row pool owns the rows
+local holders = setmetatable({}, { __mode = "k" })
 local scrollBox
 
 local function format(n)
 	if n == HUGE then
-		return INFINITY
+		return ns.INFINITY
 	end
 	return tostring(n)
 end
@@ -54,14 +58,19 @@ local function lineFor(recipeID)
 	if not a then
 		return nil
 	end
+	if not ns.db.showC then
+		c = nil
+	end
 	-- nothing to show when none can be made in any way
 	local best = c and math.max(b, c) or b
 	if best <= 0 then
 		return nil
 	end
-	local line = GREY .. "[" .. A_COLOR .. format(a) .. GREY .. "/" .. B_COLOR .. format(b)
+	local colors = ns.db.colors
+	local line = GREY .. "[" .. ns.ColorCode(colors.a) .. format(a)
+		.. GREY .. "/" .. ns.ColorCode(colors.b) .. format(b)
 	if c then
-		line = line .. GREY .. "/" .. C_COLOR .. format(c)
+		line = line .. GREY .. "/" .. ns.ColorCode(colors.c) .. format(c)
 	end
 	return line .. GREY .. "]|r"
 end
@@ -73,12 +82,18 @@ local function setClientCount(row, alpha)
 	end
 end
 
-local function textFor(row)
-	local text = texts[row]
-	if text then
-		return text
+-- a frame above the row's own regions (the name included), taking no mouse
+-- so clicks and hovering still reach the row
+local function holderFor(row)
+	local holder = holders[row]
+	if holder then
+		return holder
 	end
-	text = row:CreateFontString(nil, "OVERLAY")
+	holder = CreateFrame("Frame", nil, row)
+	holder:SetAllPoints(row)
+	holder:SetFrameLevel(row:GetFrameLevel() + 3)
+
+	local text = holder:CreateFontString(nil, "OVERLAY")
 	local font, size, flags
 	if row.Label and row.Label.GetFont then
 		font, size, flags = row.Label:GetFont()
@@ -90,15 +105,58 @@ local function textFor(row)
 	end
 	-- colours come from the codes in the text
 	text:SetTextColor(1, 1, 1)
-	texts[row] = text
-	return text
+	holder.text = text
+
+	-- the patch under the numbers, and its fade towards the name
+	local patch = holder:CreateTexture(nil, "BACKGROUND")
+	patch:SetPoint("TOPRIGHT")
+	patch:SetPoint("BOTTOMRIGHT")
+	patch:SetColorTexture(PATCH[1], PATCH[2], PATCH[3], PATCH[4])
+	holder.patch = patch
+	local fade = holder:CreateTexture(nil, "BACKGROUND")
+	fade:SetPoint("TOPRIGHT", patch, "TOPLEFT")
+	fade:SetPoint("BOTTOMRIGHT", patch, "BOTTOMLEFT")
+	fade:SetWidth(FADE)
+	fade:SetColorTexture(1, 1, 1, 1)
+	if fade.SetGradient and CreateColor then
+		-- the same call as AnoUI's Theme.lua
+		fade:SetGradient("HORIZONTAL", CreateColor(PATCH[1], PATCH[2], PATCH[3], 0),
+			CreateColor(PATCH[1], PATCH[2], PATCH[3], PATCH[4]))
+	else
+		fade:SetColorTexture(PATCH[1], PATCH[2], PATCH[3], PATCH[4] / 2)
+	end
+	holder.fade = fade
+
+	holders[row] = holder
+	return holder
 end
 
--- right after the recipe name, where the client's count would be
-local function place(text, row)
-	local label = row.Label
+local function setPatch(holder, shown)
+	holder.patch:SetShown(shown)
+	holder.fade:SetShown(shown)
+end
+
+-- right after the recipe name, where the client's count would be; at the
+-- row's right end, on the patch, when that would run past the row
+local function place(holder, row)
+	local text, label = holder.text, row.Label
+	local width = text:GetStringWidth()
+	local after = label:GetStringWidth() + 4
+	-- where the name starts in the row; unknown before the row is laid out
+	local offset = 0
+	local rowLeft, labelLeft = row:GetLeft(), label:GetLeft()
+	if rowLeft and labelLeft then
+		offset = labelLeft - rowLeft
+	end
 	text:ClearAllPoints()
-	text:SetPoint("LEFT", label, "LEFT", label:GetStringWidth() + 4, 0)
+	if offset + after + width <= row:GetWidth() - MARGIN then
+		text:SetPoint("LEFT", label, "LEFT", after, 0)
+		setPatch(holder, false)
+		return
+	end
+	text:SetPoint("RIGHT", holder, "RIGHT", -MARGIN, 0)
+	holder.patch:SetWidth(width + MARGIN + 3)
+	setPatch(holder, true)
 end
 
 local function paint(row, elementData)
@@ -111,16 +169,16 @@ local function paint(row, elementData)
 	end
 	local line = recipeID and lineFor(recipeID)
 	if not line then
-		if texts[row] then
-			texts[row]:Hide()
+		if holders[row] then
+			holders[row]:Hide()
 		end
 		setClientCount(row, 1)
 		return
 	end
-	local text = textFor(row)
-	text:SetText(line)
-	place(text, row)
-	text:Show()
+	local holder = holderFor(row)
+	holder.text:SetText(line)
+	place(holder, row)
+	holder:Show()
 	setClientCount(row, 0)
 end
 

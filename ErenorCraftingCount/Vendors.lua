@@ -4,7 +4,7 @@ local ADDON, ns = ...
 -- account-wide. No "crafting reagent" filter: that flag is not verified on
 -- this client, water or milk may not carry it, and a list of IDs costs little.
 
-local type, tonumber = type, tonumber
+local type, tonumber, pairs, wipe = type, tonumber, pairs, wipe
 
 ns.Vendors = {}
 
@@ -41,6 +41,32 @@ end
 
 function ns.Vendors.IsVendorItem(itemID)
 	return ns.db ~= nil and ns.db.vendors[itemID] == true
+end
+
+-- the item IDs learned so far, in no particular order
+function ns.Vendors.List()
+	local ids = {}
+	if ns.db then
+		for id in pairs(ns.db.vendors) do
+			ids[#ids + 1] = id
+		end
+	end
+	return ids
+end
+
+-- a forgotten item is learned again at the next merchant that sells it
+function ns.Vendors.Forget(itemID)
+	if ns.db and ns.db.vendors[itemID] then
+		ns.db.vendors[itemID] = nil
+		ns.Changed()
+	end
+end
+
+function ns.Vendors.ForgetAll()
+	if ns.db then
+		wipe(ns.db.vendors)
+		ns.Changed()
+	end
 end
 
 local function record()

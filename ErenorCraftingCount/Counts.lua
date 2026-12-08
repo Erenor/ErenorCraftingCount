@@ -16,10 +16,14 @@ ns.Counts = {}
 -- [recipeID] = { { ids = { itemID, ... }, need = n }, ... }, or false
 local reagentCache = {}
 
--- counts change with bags and vendors: cleared on every change
+-- counts change with bags, vendors and settings: both cleared on every change
 local countCache = {}
+-- [itemID] = { bags = n, mineBags = n, mine = n, others = n, guild = n }
+-- (only bags without Syndicator)
+local itemCache = {}
 
-local function isBasicSlot(slot)
+-- a reagent every craft needs, not an optional or finishing one
+function ns.Counts.IsBasicSlot(slot)
 	if slot.required then
 		return true
 	end
@@ -42,7 +46,7 @@ local function readReagents(recipeID)
 	end
 	local slots = {}
 	for _, slot in ipairs(schematic.reagentSlotSchematics) do
-		if type(slot) == "table" and isBasicSlot(slot) and type(slot.reagents) == "table" then
+		if type(slot) == "table" and ns.Counts.IsBasicSlot(slot) and type(slot.reagents) == "table" then
 			local ids = {}
 			for _, reagent in ipairs(slot.reagents) do
 				if type(reagent) == "table" and type(reagent.itemID) == "number" then
@@ -65,27 +69,68 @@ local function bagCount(itemID)
 	return GetItemCount and GetItemCount(itemID) or 0
 end
 
--- bags + bank + mail of every character on this realm and faction, plus
--- guild banks; auctions and equipped items cannot go into a craft
-local function syndicatorCount(itemID)
-	local info = Syndicator.API.GetInventoryInfoByItemID(itemID, true, true)
-	if type(info) ~= "table" then
-		return 0
-	end
-	local total = 0
-	for _, char in ipairs(info.characters or {}) do
-		total = total + (char.bags or 0) + (char.bank or 0) + (char.mail or 0)
-	end
-	for _, guild in ipairs(info.guilds or {}) do
-		total = total + (guild.bank or 0)
-	end
-	return total
-end
-
 function ns.Counts.HasSyndicator()
 	return Syndicator ~= nil and Syndicator.API ~= nil
 		and Syndicator.API.GetInventoryInfoByItemID ~= nil
 		and Syndicator.API.IsReady ~= nil and Syndicator.API.IsReady() == true
+end
+
+-- this character as Syndicator names it, to tell its entry from the others'
+local function currentCharacter()
+	local api = Syndicator.API
+	local key = api.GetCurrentCharacter and api.GetCurrentCharacter()
+	local data = key and api.GetCharacter and api.GetCharacter(key)
+	local details = type(data) == "table" and data.details
+	if type(details) == "table" then
+		return details.character, details.realmNormalized
+	end
+end
+
+-- Syndicator's numbers for an item, on the connected realms and this faction
+-- (reference/Syndicator/Tracking/ItemSummaries.lua, GetTooltipInfo); auctions
+-- and equipped items cannot go into a craft. Should this character not be
+-- found in its list, its bank and mail end up in "others".
+local function syndicatorCounts(itemID, entry)
+	entry.mineBags, entry.mine, entry.others, entry.guild = 0, 0, 0, 0
+	local info = Syndicator.API.GetInventoryInfoByItemID(itemID, true, true)
+	if type(info) ~= "table" then
+		return
+	end
+	local name, realm = currentCharacter()
+	for _, char in ipairs(info.characters or {}) do
+		local bags, stored = char.bags or 0, (char.bank or 0) + (char.mail or 0)
+		if name and char.character == name and char.realmNormalized == realm then
+			entry.mineBags = entry.mineBags + bags
+			entry.mine = entry.mine + stored
+		else
+			entry.others = entry.others + bags + stored
+		end
+	end
+	for _, guild in ipairs(info.guilds or {}) do
+		entry.guild = entry.guild + (guild.bank or 0)
+	end
+end
+
+-- the counts of one item, read once per change; see itemCache for the fields
+function ns.Counts.Item(itemID)
+	local entry = itemCache[itemID]
+	if entry then
+		return entry
+	end
+	entry = { bags = bagCount(itemID) }
+	if ns.Counts.HasSyndicator() then
+		syndicatorCounts(itemID, entry)
+	end
+	itemCache[itemID] = entry
+	return entry
+end
+
+-- what guild banks hold, when the setting counts them (0 when it does not)
+function ns.Counts.Guild(entry)
+	if not entry.guild or not (ns.db and ns.db.guildBanks) then
+		return 0
+	end
+	return entry.guild
 end
 
 -- returns a, b, c (c nil without Syndicator), or nothing when the
@@ -105,9 +150,10 @@ function ns.Counts.Get(recipeID)
 	for _, slot in ipairs(slots) do
 		local have, owned, vendor = 0, 0, false
 		for _, id in ipairs(slot.ids) do
-			have = have + bagCount(id)
-			if useSyndicator then
-				owned = owned + syndicatorCount(id)
+			local entry = ns.Counts.Item(id)
+			have = have + entry.bags
+			if useSyndicator and entry.others then
+				owned = owned + entry.mineBags + entry.mine + entry.others + ns.Counts.Guild(entry)
 			end
 			if ns.Vendors.IsVendorItem(id) then
 				vendor = true
@@ -128,6 +174,7 @@ end
 
 ns.OnChanged(function()
 	wipe(countCache)
+	wipe(itemCache)
 end)
 
 ns.RegisterEvent("BAG_UPDATE_DELAYED", ns.Changed)
