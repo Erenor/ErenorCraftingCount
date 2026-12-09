@@ -17,6 +17,8 @@ Example: `Heavy Linen Bandage [2/5/12]`
 - Only your own professions: a linked or guild profession keeps the game's own count.
 - When a recipe's name is long, the numbers sit at the end of the row, over the
   end of the name.
+- Forgot what the numbers mean? Hover the **?** left of the skill bar at the top of
+  the profession window: it shows the legend, in your colours. Click it for the settings.
 
 ## In the recipe panel
 

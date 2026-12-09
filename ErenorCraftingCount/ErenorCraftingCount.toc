@@ -4,7 +4,7 @@
 ## IconTexture: Interface\Icons\INV_Misc_Book_11
 ## Author: Erenor
 ## Category: Professions
-## Version: 0.2.0
+## Version: 0.2.1
 ## SavedVariables: ErenorCraftingCountDB
 ## OptionalDeps: Syndicator
 
@@ -34,3 +34,6 @@ Settings.lua
 
 # the minimap button that opens it
 MinimapButton.lua
+
+# the "?" button with the legend, on the profession window
+Legend.lua
