@@ -16,6 +16,9 @@ local DEFAULTS = {
 	showC = true,
 	guildBanks = false,
 	reagentInfo = true,
+	versionNotice = true,
+	-- /ecc versionlog: the version messages in our own chat (Version.lua)
+	versionLog = false,
 	-- LibDBIcon's own table: hide, and minimapPos once the button is dragged
 	minimap = {
 		hide = false,

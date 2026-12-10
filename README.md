@@ -42,6 +42,18 @@ Options > AddOns > ErenorCraftingCount. There you can:
 - change the colours of A, B and C
 - see the vendor items learned so far, and forget one (the X) or all of them
 - show or hide the minimap button (drag it to move it around the minimap)
+- turn the "newer version available" notice on or off
+
+## New versions
+
+To tell you when there is an update, the addon sends its version number (for
+example `V:0.3.0`) to your guild and your group, as a hidden addon message: it
+never shows in anyone's chat. When someone there has a newer version, you get one
+line in your own chat, at most once per session and never in combat. You can turn
+the notice off in the settings.
+
+`/ecc versionlog` turns on (or off) a line in your own chat for every version
+message sent and received, to see what the addon does.
 
 ## Vendor reagents are learned, not built in
 

@@ -455,6 +455,9 @@ local function buildPage(page)
 	end))
 	controls[#controls + 1] = minimap
 
+	-- Version.lua
+	checkbox("versionNotice", "Tell me when a newer version is available")
+
 	-- colours: "Colours  A [ ]  B [ ]  C [ ]" on one line
 	local colorsLabel = row(W.Label(page, "Colours"))
 	colorsLabel:SetHeight(ROW_H)
@@ -601,7 +604,12 @@ end)
 -- ---------------------------------------------------------------------------
 
 SLASH_ERENORCRAFTINGCOUNT1 = "/ecc"
-SlashCmdList.ERENORCRAFTINGCOUNT = function()
+SlashCmdList.ERENORCRAFTINGCOUNT = function(msg)
+	msg = string.lower((msg or ""):match("^%s*(.-)%s*$"))
+	if msg == "versionlog" then
+		ns.Version.ToggleLog()
+		return
+	end
 	Settings.Toggle()
 end
 

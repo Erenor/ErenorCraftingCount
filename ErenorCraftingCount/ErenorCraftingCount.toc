@@ -4,7 +4,7 @@
 ## IconTexture: Interface\Icons\INV_Misc_Book_11
 ## Author: Erenor
 ## Category: Professions
-## Version: 0.2.1
+## Version: 0.2.3
 ## SavedVariables: ErenorCraftingCountDB
 ## OptionalDeps: Syndicator
 
@@ -37,3 +37,6 @@ MinimapButton.lua
 
 # the "?" button with the legend, on the profession window
 Legend.lua
+
+# tells you when someone in your guild or group has a newer version
+Version.lua
